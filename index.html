@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#16233f">
+<title>Rent Tracker</title>
+<style>
+  :root {
+    --navy: #16233f;
+    --navy-soft: #24355a;
+    --ink: #1b2436;
+    --muted: #66718a;
+    --line: #e3e7ef;
+    --bg: #eef1f6;
+    --card: #ffffff;
+    --gold: #c79a4a;
+    --green: #1f7a52;
+    --green-bg: #e7f3ec;
+    --amber: #b9721f;
+    --amber-bg: #fbf0df;
+    --red: #b3434b;
+    --red-bg: #fbe9ea;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgba(22,35,63,.06), 0 6px 18px rgba(22,35,63,.06);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .money { font-variant-numeric: tabular-nums; }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; }
+  input { font-family: inherit; font-size: 16px; }
+
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--navy);
+    color: #fff;
+    padding: calc(env(safe-area-inset-top) + 12px) 16px 12px;
+    box-shadow: 0 2px 12px rgba(22,35,63,.18);
+  }
+  .head-top { display: flex; align-items: center; gap: 11px; }
+  .mark {
+    width: 34px; height: 34px; border-radius: 10px; flex: 0 0 auto;
+    background: linear-gradient(160deg, #24355a, #16233f);
+    border: 1px solid rgba(199,154,74,.5);
+    display: grid; place-items: center;
+  }
+  .mark svg { width: 18px; height: 18px; }
+  .title { font-size: 18px; font-weight: 700; letter-spacing: .2px; flex: 1; }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 11px; color: #fff;
+    display: grid; place-items: center;
+    background: rgba(255,255,255,.10);
+    transition: background .15s;
+  }
+  .icon-btn:active { background: rgba(255,255,255,.22); }
+  .icon-btn svg { width: 21px; height: 21px; }
+
+  .month-nav { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; }
+  .month-nav .nav {
+    width: 38px; height: 38px; border-radius: 10px; color: #fff;
+    display: grid; place-items: center; background: rgba(255,255,255,.10);
+  }
+  .month-nav .nav:active { background: rgba(255,255,255,.22); }
+  .month-nav .nav svg { width: 20px; height: 20px; }
+  .month-label { min-width: 152px; text-align: center; font-size: 16px; font-weight: 600; }
+  .today-link {
+    display: block; text-align: center; margin: 6px auto 0; color: var(--gold);
+    font-size: 12.5px; font-weight: 600; letter-spacing: .3px; padding: 2px 4px;
+  }
+  .today-link.hidden { visibility: hidden; }
+
+  main { padding: 14px 14px 120px; max-width: 640px; margin: 0 auto; }
+
+  /* Storage banner */
+  .banner {
+    background: var(--amber-bg); color: #6b4310; border: 1px solid #ecd6ab;
+    border-radius: 12px; padding: 11px 13px; font-size: 13px; margin-bottom: 12px;
+    display: none;
+  }
+  .banner.show { display: block; }
+
+  /* Summary */
+  .summary { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 14px; }
+  .sum-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; text-align: center; }
+  .sum-cell .lbl { font-size: 11px; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .sum-cell .val { font-size: 20px; font-weight: 700; margin-top: 3px; }
+  .sum-cell.collected .val { color: var(--green); }
+  .sum-cell.out .val { color: var(--amber); }
+  .sum-cell.out .val.clear { color: var(--green); }
+  .sum-bar { height: 7px; background: var(--bg); border-radius: 5px; margin-top: 14px; overflow: hidden; }
+  .sum-bar > span { display: block; height: 100%; background: var(--green); border-radius: 5px; transition: width .3s; }
+  .sum-foot { display: flex; gap: 14px; justify-content: center; margin-top: 11px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
+  .sum-foot b { color: var(--ink); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  .dot.g { background: var(--green); } .dot.a { background: var(--amber); } .dot.r { background: var(--red); }
+
+  /* Resident cards */
+  .res {
+    background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+    margin-bottom: 11px; overflow: hidden;
+  }
+  .res.inactive { opacity: .62; }
+  .res-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px; }
+  .avatar {
+    width: 42px; height: 42px; border-radius: 12px; flex: 0 0 auto;
+    background: var(--navy); color: #fff; display: grid; place-items: center;
+    font-weight: 700; font-size: 15px; letter-spacing: .3px;
+  }
+  .res-main { flex: 1; min-width: 0; }
+  .res-name-row { display: flex; align-items: center; gap: 8px; }
+  .res-name { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bed { font-size: 11px; font-weight: 600; color: var(--muted); background: var(--bg); border-radius: 6px; padding: 2px 7px; flex: 0 0 auto; }
+  .pill { font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; flex: 0 0 auto; white-space: nowrap; }
+  .pill.paid { color: var(--green); background: var(--green-bg); }
+  .pill.partial { color: var(--amber); background: var(--amber-bg); }
+  .pill.unpaid { color: var(--red); background: var(--red-bg); }
+  .pill.over { color: var(--navy); background: #e9edf6; }
+
+  .bar { height: 7px; background: var(--bg); border-radius: 5px; margin: 11px 0 8px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; border-radius: 5px; transition: width .3s; }
+  .bar > span.paid { background: var(--green); }
+  .bar > span.partial { background: var(--amber); }
+  .bar > span.over { background: var(--navy); }
+
+  .res-status { font-size: 13px; color: var(--muted); }
+  .res-status .left { color: var(--amber); font-weight: 700; }
+  .res-status .done { color: var(--green); font-weight: 700; }
+  .res-status .due { color: var(--red); font-weight: 700; }
+  .res-status .credit { color: var(--navy); font-weight: 700; }
+  .chev { color: var(--muted); flex: 0 0 auto; margin-left: 2px; transition: transform .2s; }
+  .res.open .chev { transform: rotate(180deg); }
+  .chev svg { width: 18px; height: 18px; display: block; }
+
+  /* Expanded body */
+  .res-body { display: none; padding: 0 14px 14px; border-top: 1px solid var(--line); }
+  .res.open .res-body { display: block; }
+  .pay-list { margin: 13px 0 0; }
+  .pay {
+    display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--line);
+  }
+  .pay:last-child { border-bottom: none; }
+  .pay-amt { font-weight: 700; font-size: 15px; min-width: 74px; }
+  .pay-meta { flex: 1; min-width: 0; font-size: 12.5px; color: var(--muted); }
+  .pay-meta .pdate { color: var(--ink); font-weight: 600; }
+  .pay-del { width: 30px; height: 30px; border-radius: 8px; color: var(--red); display: grid; place-items: center; flex: 0 0 auto; }
+  .pay-del:active { background: var(--red-bg); }
+  .pay-del svg { width: 16px; height: 16px; }
+  .no-pay { font-size: 13px; color: var(--muted); padding: 12px 0 4px; text-align: center; }
+
+  .add-row { margin-top: 13px; }
+  .add-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .add-fields input { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 11px; background: #fafbfd; }
+  .add-fields input.note { grid-column: 1 / -1; }
+  .add-fields input:focus { outline: none; border-color: var(--navy); background: #fff; }
+  .add-actions { display: flex; gap: 8px; margin-top: 9px; }
+  .btn {
+    flex: 1; padding: 12px; border-radius: 11px; font-size: 14.5px; font-weight: 700; text-align: center;
+    transition: transform .08s, filter .15s;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn.primary { background: var(--navy); color: #fff; }
+  .btn.ghost { background: var(--bg); color: var(--navy); }
+  .btn.remain { background: var(--amber-bg); color: var(--amber); border: 1px solid #ecd6ab; }
+  .res-tools { display: flex; justify-content: flex-end; margin-top: 12px; }
+  .text-btn { font-size: 13px; font-weight: 600; color: var(--muted); padding: 6px 8px; }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 48px 24px; }
+  .empty .e-mark { width: 64px; height: 64px; border-radius: 18px; margin: 0 auto 16px; background: var(--card); box-shadow: var(--shadow); display: grid; place-items: center; }
+  .empty .e-mark svg { width: 30px; height: 30px; color: var(--navy); }
+  .empty h2 { font-size: 18px; margin: 0 0 6px; }
+  .empty p { color: var(--muted); font-size: 14px; margin: 0 auto 22px; max-width: 280px; }
+
+  /* FAB */
+  .fab {
+    position: fixed; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 18px); z-index: 30;
+    height: 54px; padding: 0 20px 0 17px; border-radius: 16px;
+    background: var(--navy); color: #fff; font-size: 15px; font-weight: 700;
+    display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 22px rgba(22,35,63,.32);
+  }
+  .fab:active { transform: scale(.97); }
+  .fab svg { width: 20px; height: 20px; }
+
+  /* Sheet / modal */
+  .overlay { position: fixed; inset: 0; z-index: 50; background: rgba(20,28,46,.45); display: none; align-items: flex-end; justify-content: center; }
+  .overlay.show { display: flex; }
+  .sheet {
+    background: var(--card); width: 100%; max-width: 640px;
+    border-radius: 22px 22px 0 0; padding: 8px 18px calc(env(safe-area-inset-bottom) + 22px);
+    max-height: 92vh; overflow-y: auto; animation: rise .22s ease;
+  }
+  @keyframes rise { from { transform: translateY(24px); opacity: .6; } to { transform: translateY(0); opacity: 1; } }
+  .grabber { width: 38px; height: 4px; border-radius: 3px; background: var(--line); margin: 8px auto 14px; }
+  .sheet h3 { margin: 0 0 16px; font-size: 18px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 6px; letter-spacing: .2px; }
+  .field input { width: 100%; padding: 13px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fafbfd; }
+  .field input:focus { outline: none; border-color: var(--navy); background: #fff; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 14px; }
+  .toggle-row span { font-size: 14.5px; font-weight: 600; }
+  .switch { width: 50px; height: 30px; border-radius: 999px; background: var(--line); position: relative; transition: background .2s; flex: 0 0 auto; }
+  .switch.on { background: var(--green); }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .switch.on::after { left: 23px; }
+  .sheet-actions { display: flex; gap: 10px; margin-top: 6px; }
+  .danger-btn { display: block; width: 100%; text-align: center; color: var(--red); font-weight: 600; font-size: 14px; padding: 14px; margin-top: 4px; }
+  textarea { width: 100%; min-height: 130px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fafbfd; resize: vertical; }
+  .menu-item { display: flex; align-items: center; gap: 13px; width: 100%; text-align: left; padding: 15px 4px; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 600; color: var(--ink); }
+  .menu-item:last-child { border-bottom: none; }
+  .menu-item svg { width: 21px; height: 21px; color: var(--navy); flex: 0 0 auto; }
+  .menu-item small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+  .hint { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 90px); transform: translateX(-50%) translateY(10px);
+    background: var(--ink); color: #fff; font-size: 13.5px; font-weight: 600; padding: 11px 18px; border-radius: 12px;
+    z-index: 80; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Expenses card */
+  .exp-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); margin: 2px 0 11px; overflow: hidden; }
+  .exp-head { display: flex; align-items: center; gap: 12px; padding: 14px; }
+  .exp-ic { width: 42px; height: 42px; border-radius: 12px; flex: 0 0 auto; background: #eef1f6; color: var(--navy); display: grid; place-items: center; }
+  .exp-ic svg { width: 21px; height: 21px; }
+  .exp-main { flex: 1; min-width: 0; }
+  .exp-title { font-size: 15px; font-weight: 700; }
+  .exp-sub { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+  .exp-total { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .exp-card .chev svg { width: 18px; height: 18px; display: block; }
+  .exp-card.open .chev { transform: rotate(180deg); }
+  .exp-body { display: none; padding: 0 14px 14px; border-top: 1px solid var(--line); }
+  .exp-card.open .exp-body { display: block; }
+  .exp-item { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--line); }
+  .exp-item:last-child { border-bottom: none; }
+  .exp-cat { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
+  .exp-cat small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; margin-top: 1px; }
+  .exp-amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .no-exp { font-size: 13px; color: var(--muted); padding: 12px 0 4px; text-align: center; }
+  .exp-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 13px; }
+  .exp-fields select, .exp-fields input { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 11px; background: #fafbfd; font-size: 16px; color: var(--ink); }
+  .exp-fields select { grid-column: 1 / -1; }
+  .exp-fields input.note { grid-column: 1 / -1; }
+  .exp-fields select:focus, .exp-fields input:focus { outline: none; border-color: var(--navy); background: #fff; }
+
+  /* Reports / income statement */
+  .year-row { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 14px; }
+  .year-row .nav { width: 38px; height: 38px; border-radius: 11px; background: var(--bg); color: var(--navy); display: grid; place-items: center; }
+  .year-row .nav svg { width: 19px; height: 19px; }
+  .year-row .yr { font-size: 18px; font-weight: 800; min-width: 70px; text-align: center; }
+  .seg { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin-bottom: 16px; }
+  .chip { padding: 9px 15px; border-radius: 999px; background: var(--bg); color: var(--navy); font-size: 13.5px; font-weight: 700; border: 1px solid transparent; }
+  .chip.on { background: var(--navy); color: #fff; }
+
+  .stmt { border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  .stmt-h { text-align: center; margin-bottom: 6px; }
+  .stmt-h .t { font-size: 16px; font-weight: 800; }
+  .stmt-h .p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .stmt-sec { font-size: 11px; letter-spacing: .7px; text-transform: uppercase; color: var(--muted); font-weight: 800; margin: 16px 0 4px; }
+  .stmt-row { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 14px; }
+  .stmt-row.sub { color: var(--muted); font-size: 13px; padding-left: 4px; }
+  .stmt-row .v { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .stmt-row.total { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 9px; font-weight: 800; }
+  .stmt-net { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: var(--navy); color: #fff; }
+  .stmt-net .lbl { font-size: 12.5px; letter-spacing: .5px; text-transform: uppercase; font-weight: 800; }
+  .stmt-net .v { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stmt-net.neg { background: var(--red); }
+  .stmt-note { font-size: 11.5px; color: var(--muted); margin-top: 12px; text-align: center; line-height: 1.5; }
+  .rep-actions { display: grid; gap: 9px; }
+  .rep-actions .two { display: flex; gap: 9px; }
+
+  /* Print (Save as PDF) */
+  #printArea { display: none; }
+  @media print {
+    body { background: #fff; }
+    body.printing > *:not(#printArea) { display: none !important; }
+    #printArea { display: block !important; padding: 6px 10px; color: #000; max-width: 620px; margin: 0 auto; }
+    #printArea .stmt { border: none; padding: 0; }
+    #printArea .stmt-net { background: #16233f !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-top">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 4l7 6v9a1 1 0 0 1-1 1h-4v-6h-4v6H6a1 1 0 0 1-1-1v-9l7-6z" stroke="#c79a4a" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="title">Rent Tracker</div>
+    <button class="icon-btn" id="addBtn" aria-label="Add resident">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <button class="icon-btn" id="menuBtn" aria-label="Menu">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="month-nav">
+    <button class="nav" id="prevMonth" aria-label="Previous month">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="month-label money" id="monthLabel">—</div>
+    <button class="nav" id="nextMonth" aria-label="Next month">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <button class="today-link" id="todayLink">Jump to this month</button>
+</header>
+
+<main>
+  <div class="banner" id="banner"></div>
+  <div id="summary"></div>
+  <div id="list"></div>
+  <div id="expenses"></div>
+</main>
+
+<button class="fab" id="fab">
+  <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+  Resident
+</button>
+
+<!-- Resident editor sheet -->
+<div class="overlay" id="residentOverlay">
+  <div class="sheet">
+    <div class="grabber"></div>
+    <h3 id="resTitle">Add resident</h3>
+    <div class="field">
+      <label for="fName">Name</label>
+      <input id="fName" type="text" placeholder="e.g. Marcus T." autocomplete="off">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="fRent">Monthly rent</label>
+        <input id="fRent" type="number" inputmode="decimal" min="0" step="1" placeholder="1000">
+      </div>
+      <div class="field">
+        <label for="fBed">Bed / room (optional)</label>
+        <input id="fBed" type="text" placeholder="Bed 4" autocomplete="off">
+      </div>
+    </div>
+    <div class="toggle-row" id="activeRow" style="display:none;">
+      <span>Currently living here</span>
+      <button class="switch on" id="activeSwitch" role="switch" aria-checked="true"></button>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn ghost" id="resCancel">Cancel</button>
+      <button class="btn primary" id="resSave">Save</button>
+    </div>
+    <button class="danger-btn" id="resDelete" style="display:none;">Delete resident & all their records</button>
+  </div>
+</div>
+
+<!-- Menu sheet -->
+<div class="overlay" id="menuOverlay">
+  <div class="sheet">
+    <div class="grabber"></div>
+    <h3>Menu</h3>
+    <button class="menu-item" id="menuAdd">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Add resident</span>
+    </button>
+    <button class="menu-item" id="menuToggleInactive">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span id="toggleInactiveLabel">Show moved-out residents<small>Keep their history visible</small></span>
+    </button>
+    <button class="menu-item" id="menuReports">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 20h16M7 16v-5m5 5V7m5 9v-8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      <span>Income statement<small>Quarterly or year-end report &amp; CSV</small></span>
+    </button>
+    <button class="menu-item" id="menuExport">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L8 8m4-4l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>Back up & restore<small>Export or import your data</small></span>
+    </button>
+  </div>
+</div>
+
+<!-- Backup sheet -->
+<div class="overlay" id="backupOverlay">
+  <div class="sheet">
+    <div class="grabber"></div>
+    <h3>Back up &amp; restore</h3>
+    <p class="hint" style="margin-top:0;">Your data saves on this device automatically. Copy or download this backup to keep a safe copy.</p>
+    <textarea id="backupText" readonly></textarea>
+    <div class="sheet-actions" style="margin-top:12px;">
+      <button class="btn ghost" id="copyBackup">Copy</button>
+      <button class="btn primary" id="downloadBackup">Download</button>
+    </div>
+    <p class="hint">To restore: paste a backup below and replace everything currently saved.</p>
+    <textarea id="importText" placeholder="Paste a backup here…"></textarea>
+    <button class="btn ghost" id="importBtn" style="width:100%; margin-top:10px;">Replace data with this backup</button>
+    <button class="danger-btn" id="closeBackup">Close</button>
+  </div>
+</div>
+
+<!-- Reports / income statement sheet -->
+<div class="overlay" id="reportsOverlay">
+  <div class="sheet">
+    <div class="grabber"></div>
+    <h3>Income statement</h3>
+    <div class="year-row">
+      <button class="nav" id="repPrevYear" aria-label="Previous year">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="yr money" id="repYear">2026</div>
+      <button class="nav" id="repNextYear" aria-label="Next year">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="seg" id="repSeg">
+      <button class="chip" data-period="Q1">Q1</button>
+      <button class="chip" data-period="Q2">Q2</button>
+      <button class="chip" data-period="Q3">Q3</button>
+      <button class="chip" data-period="Q4">Q4</button>
+      <button class="chip" data-period="FY">Full year</button>
+    </div>
+    <div id="statement"></div>
+    <div class="rep-actions">
+      <div class="two">
+        <button class="btn primary" id="repDownload">Download CSV</button>
+        <button class="btn ghost" id="repCopy">Copy</button>
+      </div>
+      <button class="btn ghost" id="repTxn">Download all transactions (CSV)</button>
+      <button class="btn ghost" id="repPrint">Print / Save as PDF</button>
+    </div>
+    <button class="danger-btn" id="repClose" style="color:var(--muted);">Close</button>
+  </div>
+</div>
+
+<div id="printArea"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Storage layer (works inside Claude AND as a standalone phone app) ---------- */
+  var STORE_KEY = "sober-living-rent-tracker-v1";
+  var backend = null;            // "artifact" (inside Claude) | "local" (phone/browser) | "memory"
+  var memoryFallback = null;
+  var storageOK = true;
+
+  function defaultData() { return { residents: [], payments: {}, expenses: {} }; }
+  function safeParse(s) { try { return JSON.parse(s); } catch (e) { return defaultData(); } }
+
+  function detectBackend() {
+    if (typeof window !== "undefined" && window.storage && typeof window.storage.get === "function") return "artifact";
+    try {
+      window.localStorage.setItem("__rt_test__", "1");
+      window.localStorage.removeItem("__rt_test__");
+      return "local";
+    } catch (e) { return "memory"; }
+  }
+
+  function loadData() {
+    return new Promise(function (resolve) {
+      backend = detectBackend();
+      storageOK = backend !== "memory";
+      if (backend === "artifact") {
+        Promise.resolve(window.storage.get(STORE_KEY)).then(function (res) {
+          resolve(res && res.value ? safeParse(res.value) : defaultData());
+        }).catch(function () { resolve(defaultData()); }); // missing key throws on first run
+      } else if (backend === "local") {
+        var raw = null;
+        try { raw = window.localStorage.getItem(STORE_KEY); } catch (e) {}
+        resolve(raw ? safeParse(raw) : defaultData());
+      } else {
+        resolve(memoryFallback || defaultData());
+      }
+    });
+  }
+
+  function saveData() {
+    if (backend === "artifact") {
+      Promise.resolve(window.storage.set(STORE_KEY, JSON.stringify(state.data))).catch(degrade);
+    } else if (backend === "local") {
+      try { window.localStorage.setItem(STORE_KEY, JSON.stringify(state.data)); } catch (e) { degrade(); }
+    } else {
+      memoryFallback = state.data;
+    }
+  }
+
+  function degrade() {
+    backend = "memory"; storageOK = false; memoryFallback = state.data; updateBanner();
+  }
+
+  /* ---------- State ---------- */
+  var state = {
+    data: defaultData(),
+    viewYM: currentYM(),
+    expanded: {},        // residentId -> true
+    showInactive: false
+  };
+
+  /* ---------- Helpers ---------- */
+  function $(id) { return document.getElementById(id); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+    });
+  }
+  function money(n) {
+    n = Number(n) || 0;
+    var whole = Math.round(n * 100) % 100 === 0;
+    return new Intl.NumberFormat("en-US", {
+      style: "currency", currency: "USD",
+      minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2
+    }).format(n);
+  }
+  function currentYM() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function shiftYM(ym, delta) {
+    var p = ym.split("-"); var d = new Date(Number(p[0]), Number(p[1]) - 1 + delta, 1);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  }
+  function monthLabel(ym) {
+    var p = ym.split("-"); var d = new Date(Number(p[0]), Number(p[1]) - 1, 1);
+    return d.toLocaleString("en-US", { month: "long", year: "numeric" });
+  }
+  function dateLabel(str) {
+    if (!str) return "";
+    var p = str.split("-"); var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return d.toLocaleString("en-US", { month: "short", day: "numeric" });
+  }
+  function initials(name) {
+    var parts = String(name).trim().split(/\s+/);
+    var a = parts[0] ? parts[0][0] : "?";
+    var b = parts[1] ? parts[1][0] : "";
+    return (a + b).toUpperCase();
+  }
+  function payments(rid, ym) {
+    return (state.data.payments[rid] && state.data.payments[rid][ym]) || [];
+  }
+  function paidSum(rid, ym) {
+    return payments(rid, ym).reduce(function (s, p) { return s + (Number(p.amount) || 0); }, 0);
+  }
+  function statusOf(rent, paid) {
+    if (paid <= 0) return "unpaid";
+    if (paid < rent) return "partial";
+    if (paid > rent) return "over";
+    return "paid";
+  }
+  function visibleResidents() {
+    return state.data.residents.filter(function (r) { return state.showInactive || r.active !== false; });
+  }
+
+  /* ---------- Toast ---------- */
+  var toastTimer;
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 1900);
+  }
+
+  /* ---------- Render ---------- */
+  function updateBanner() {
+    var b = $("banner");
+    if (!storageOK) {
+      b.classList.add("show");
+      b.textContent = "Heads up — this device isn’t saving automatically right now. Use Menu → Back up to keep a copy of your records.";
+    } else { b.classList.remove("show"); }
+  }
+
+  function renderMonth() {
+    $("monthLabel").textContent = monthLabel(state.viewYM);
+    $("todayLink").classList.toggle("hidden", state.viewYM === currentYM());
+  }
+
+  function renderSummary() {
+    var ym = state.viewYM;
+    var active = state.data.residents.filter(function (r) { return r.active !== false; });
+    var expected = 0, collected = 0, outstanding = 0;
+    var nPaid = 0, nPartial = 0, nUnpaid = 0;
+    active.forEach(function (r) {
+      var rent = Number(r.rent) || 0;
+      var paid = paidSum(r.id, ym);
+      expected += rent;
+      collected += paid;
+      outstanding += Math.max(0, rent - paid);
+      var st = statusOf(rent, paid);
+      if (st === "unpaid") nUnpaid++;
+      else if (st === "partial") nPartial++;
+      else nPaid++; // paid or overpaid
+    });
+    var pct = expected > 0 ? Math.min(100, Math.round((collected / expected) * 100)) : 0;
+    var outClear = outstanding === 0 && expected > 0;
+
+    $("summary").innerHTML =
+      '<div class="summary">' +
+        '<div class="sum-grid">' +
+          '<div class="sum-cell"><div class="lbl">Expected</div><div class="val money">' + money(expected) + '</div></div>' +
+          '<div class="sum-cell collected"><div class="lbl">Collected</div><div class="val money">' + money(collected) + '</div></div>' +
+          '<div class="sum-cell out"><div class="lbl">Outstanding</div><div class="val money' + (outClear ? ' clear' : '') + '">' + money(outstanding) + '</div></div>' +
+        '</div>' +
+        '<div class="sum-bar"><span style="width:' + pct + '%"></span></div>' +
+        '<div class="sum-foot">' +
+          '<span><span class="dot g"></span><b>' + nPaid + '</b> paid</span>' +
+          '<span><span class="dot a"></span><b>' + nPartial + '</b> partial</span>' +
+          '<span><span class="dot r"></span><b>' + nUnpaid + '</b> unpaid</span>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function statusLine(rent, paid) {
+    var st = statusOf(rent, paid);
+    if (st === "unpaid") {
+      return '<span class="due">Nothing paid yet</span> · ' + money(rent) + ' due';
+    }
+    if (st === "partial") {
+      return money(paid) + ' of ' + money(rent) + ' · <span class="left">' + money(rent - paid) + ' left</span>';
+    }
+    if (st === "over") {
+      return '<span class="credit">Paid in full</span> · ' + money(paid - rent) + ' credit';
+    }
+    return '<span class="done">Paid in full</span> · ' + money(rent);
+  }
+
+  function renderList() {
+    var list = $("list");
+    var residents = visibleResidents();
+
+    if (state.data.residents.length === 0) {
+      list.innerHTML =
+        '<div class="empty">' +
+          '<div class="e-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4l7 6v9a1 1 0 0 1-1 1h-4v-6h-4v6H6a1 1 0 0 1-1-1v-9l7-6z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>' +
+          '<h2>No residents yet</h2>' +
+          '<p>Add each resident and their monthly rent. Then log payments as they come in — including partial ones.</p>' +
+          '<button class="btn primary" id="emptyAdd" style="max-width:240px;margin:0 auto;">Add your first resident</button>' +
+        '</div>';
+      $("emptyAdd").addEventListener("click", function () { openResident(null); });
+      return;
+    }
+    if (residents.length === 0) {
+      list.innerHTML = '<div class="empty"><p>No current residents. Use Menu → Show moved-out residents to see past records.</p></div>';
+      return;
+    }
+
+    var ym = state.viewYM;
+    var html = "";
+    residents.forEach(function (r) {
+      var rent = Number(r.rent) || 0;
+      var pays = payments(r.id, ym);
+      var paid = pays.reduce(function (s, p) { return s + (Number(p.amount) || 0); }, 0);
+      var st = statusOf(rent, paid);
+      var remaining = Math.max(0, rent - paid);
+      var pct = rent > 0 ? Math.min(100, Math.round((paid / rent) * 100)) : (paid > 0 ? 100 : 0);
+      var barClass = st === "partial" ? "partial" : (st === "over" ? "over" : (st === "unpaid" ? "" : "paid"));
+      var open = !!state.expanded[r.id];
+
+      var paysHtml;
+      if (pays.length === 0) {
+        paysHtml = '<div class="no-pay">No payments logged for ' + esc(monthLabel(ym)) + ' yet.</div>';
+      } else {
+        paysHtml = '<div class="pay-list">' + pays.slice().sort(function (a, b) {
+          return (a.date || "").localeCompare(b.date || "");
+        }).map(function (p) {
+          return '<div class="pay">' +
+            '<div class="pay-amt money">' + money(p.amount) + '</div>' +
+            '<div class="pay-meta"><span class="pdate">' + esc(dateLabel(p.date)) + '</span>' + (p.note ? ' · ' + esc(p.note) : '') + '</div>' +
+            '<button class="pay-del" data-del="' + p.id + '" data-rid="' + r.id + '" aria-label="Delete payment">' +
+              '<svg viewBox="0 0 24 24" fill="none"><path d="M6 7h12M9 7V5h6v2m-7 0l1 13h6l1-13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+            '</button>' +
+          '</div>';
+        }).join("") + '</div>';
+      }
+
+      var remainBtn = remaining > 0
+        ? '<button class="btn remain" data-remain="' + r.id + '">Pay remaining ' + money(remaining) + '</button>'
+        : '';
+
+      html +=
+        '<div class="res' + (open ? ' open' : '') + (r.active === false ? ' inactive' : '') + '" data-card="' + r.id + '">' +
+          '<div class="res-head" data-toggle="' + r.id + '">' +
+            '<div class="avatar">' + esc(initials(r.name)) + '</div>' +
+            '<div class="res-main">' +
+              '<div class="res-name-row">' +
+                '<div class="res-name">' + esc(r.name) + '</div>' +
+                (r.bed ? '<span class="bed">' + esc(r.bed) + '</span>' : '') +
+                '<span style="flex:1"></span>' +
+                '<span class="pill ' + st + '">' + (st === "over" ? "Paid" : st.charAt(0).toUpperCase() + st.slice(1)) + '</span>' +
+              '</div>' +
+              '<div class="bar"><span class="' + barClass + '" style="width:' + pct + '%"></span></div>' +
+              '<div class="res-status">' + statusLine(rent, paid) + '</div>' +
+            '</div>' +
+            '<span class="chev"><svg viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+          '</div>' +
+          '<div class="res-body">' +
+            paysHtml +
+            '<div class="add-row">' +
+              '<div class="add-fields">' +
+                '<input class="f-amt" type="number" inputmode="decimal" min="0" step="1" placeholder="Amount">' +
+                '<input class="f-date" type="date" value="' + todayStr() + '">' +
+                '<input class="f-note note" type="text" placeholder="Note (optional)" autocomplete="off">' +
+              '</div>' +
+              '<div class="add-actions">' +
+                remainBtn +
+                '<button class="btn primary" data-add="' + r.id + '">Log payment</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="res-tools"><button class="text-btn" data-edit="' + r.id + '">Edit resident</button></div>' +
+          '</div>' +
+        '</div>';
+    });
+    list.innerHTML = html;
+  }
+
+  function renderAll() { renderMonth(); renderSummary(); renderList(); renderExpenses(); updateBanner(); }
+
+  /* ---------- Mutations ---------- */
+  function addPayment(rid, amount, date, note) {
+    amount = Number(amount);
+    if (!amount || amount <= 0) { toast("Enter an amount first"); return false; }
+    if (!state.data.payments[rid]) state.data.payments[rid] = {};
+    if (!state.data.payments[rid][state.viewYM]) state.data.payments[rid][state.viewYM] = [];
+    state.data.payments[rid][state.viewYM].push({ id: uid(), amount: amount, date: date || todayStr(), note: (note || "").trim() });
+    saveData(); renderAll(); return true;
+  }
+  function deletePayment(rid, pid) {
+    var arr = payments(rid, state.viewYM);
+    var i = arr.findIndex(function (p) { return p.id === pid; });
+    if (i > -1) { arr.splice(i, 1); saveData(); renderAll(); toast("Payment removed"); }
+  }
+
+  /* ---------- Resident editor ---------- */
+  var editingId = null;
+  var activeState = true;
+  function openResident(id) {
+    editingId = id;
+    var r = id ? state.data.residents.find(function (x) { return x.id === id; }) : null;
+    $("resTitle").textContent = r ? "Edit resident" : "Add resident";
+    $("fName").value = r ? r.name : "";
+    $("fRent").value = r ? (r.rent || "") : "";
+    $("fBed").value = r ? (r.bed || "") : "";
+    activeState = r ? (r.active !== false) : true;
+    setSwitch(activeState);
+    $("activeRow").style.display = r ? "flex" : "none";
+    $("resDelete").style.display = r ? "block" : "none";
+    showOverlay("residentOverlay");
+    setTimeout(function () { $("fName").focus(); }, 250);
+  }
+  function setSwitch(on) {
+    var sw = $("activeSwitch");
+    sw.classList.toggle("on", on); sw.setAttribute("aria-checked", on ? "true" : "false");
+  }
+  function saveResident() {
+    var name = $("fName").value.trim();
+    var rent = Number($("fRent").value);
+    var bed = $("fBed").value.trim();
+    if (!name) { toast("Name is required"); $("fName").focus(); return; }
+    if (!rent || rent < 0) { toast("Enter a monthly rent"); $("fRent").focus(); return; }
+    if (editingId) {
+      var r = state.data.residents.find(function (x) { return x.id === editingId; });
+      r.name = name; r.rent = rent; r.bed = bed; r.active = activeState;
+    } else {
+      var nr = { id: uid(), name: name, rent: rent, bed: bed, active: true };
+      state.data.residents.push(nr);
+      state.expanded[nr.id] = true;
+    }
+    saveData(); hideOverlay("residentOverlay"); renderAll();
+    toast(editingId ? "Saved" : "Resident added");
+  }
+  function deleteResident() {
+    if (!editingId) return;
+    var r = state.data.residents.find(function (x) { return x.id === editingId; });
+    if (!confirm("Delete " + (r ? r.name : "this resident") + " and all their payment records? This can’t be undone.")) return;
+    state.data.residents = state.data.residents.filter(function (x) { return x.id !== editingId; });
+    delete state.data.payments[editingId];
+    delete state.expanded[editingId];
+    saveData(); hideOverlay("residentOverlay"); renderAll(); toast("Resident deleted");
+  }
+
+  /* ---------- Overlays ---------- */
+  function showOverlay(id) { $(id).classList.add("show"); }
+  function hideOverlay(id) { $(id).classList.remove("show"); }
+  function wireOverlayDismiss(id) {
+    $(id).addEventListener("click", function (e) { if (e.target === this) hideOverlay(id); });
+  }
+
+  /* ---------- Backup ---------- */
+  function openBackup() {
+    $("backupText").value = JSON.stringify(state.data, null, 2);
+    $("importText").value = "";
+    showOverlay("backupOverlay");
+  }
+  function doImport() {
+    var raw = $("importText").value.trim();
+    if (!raw) { toast("Paste a backup first"); return; }
+    var parsed;
+    try { parsed = JSON.parse(raw); } catch (e) { toast("That doesn’t look like valid backup data"); return; }
+    if (!parsed || !Array.isArray(parsed.residents) || typeof parsed.payments !== "object") {
+      toast("Backup is missing residents or payments"); return;
+    }
+    if (!confirm("Replace everything currently saved with this backup?")) return;
+    state.data = { residents: parsed.residents, payments: parsed.payments || {}, expenses: parsed.expenses || {} };
+    state.expanded = {};
+    saveData(); hideOverlay("backupOverlay"); renderAll(); toast("Data restored");
+  }
+  function downloadBackup() {
+    try {
+      var blob = new Blob([JSON.stringify(state.data, null, 2)], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = "rent-tracker-backup-" + todayStr() + ".json";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      toast("Backup downloaded");
+    } catch (e) { toast("Couldn’t download — use Copy instead"); }
+  }
+  function copyBackup() {
+    var text = $("backupText").value;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast("Backup copied"); })
+        .catch(function () { fallbackCopy(); });
+    } else { fallbackCopy(); }
+    function fallbackCopy() {
+      $("backupText").removeAttribute("readonly");
+      $("backupText").select();
+      try { document.execCommand("copy"); toast("Backup copied"); } catch (e) { toast("Select the text to copy"); }
+      $("backupText").setAttribute("readonly", "readonly");
+    }
+  }
+
+  /* ---------- Event wiring ---------- */
+  $("prevMonth").addEventListener("click", function () { state.viewYM = shiftYM(state.viewYM, -1); renderAll(); });
+  $("nextMonth").addEventListener("click", function () { state.viewYM = shiftYM(state.viewYM, 1); renderAll(); });
+  $("todayLink").addEventListener("click", function () { state.viewYM = currentYM(); renderAll(); });
+  $("addBtn").addEventListener("click", function () { openResident(null); });
+  $("fab").addEventListener("click", function () { openResident(null); });
+  $("menuBtn").addEventListener("click", function () { updateInactiveLabel(); showOverlay("menuOverlay"); });
+
+  $("resSave").addEventListener("click", saveResident);
+  $("resCancel").addEventListener("click", function () { hideOverlay("residentOverlay"); });
+  $("resDelete").addEventListener("click", deleteResident);
+  $("activeSwitch").addEventListener("click", function () { activeState = !activeState; setSwitch(activeState); });
+
+  $("menuAdd").addEventListener("click", function () { hideOverlay("menuOverlay"); openResident(null); });
+  $("menuToggleInactive").addEventListener("click", function () {
+    state.showInactive = !state.showInactive; hideOverlay("menuOverlay"); renderAll();
+    toast(state.showInactive ? "Showing moved-out residents" : "Hiding moved-out residents");
+  });
+  $("menuExport").addEventListener("click", function () { hideOverlay("menuOverlay"); openBackup(); });
+
+  $("copyBackup").addEventListener("click", copyBackup);
+  $("downloadBackup").addEventListener("click", downloadBackup);
+  $("importBtn").addEventListener("click", doImport);
+  $("closeBackup").addEventListener("click", function () { hideOverlay("backupOverlay"); });
+
+  ["residentOverlay", "menuOverlay", "backupOverlay"].forEach(wireOverlayDismiss);
+
+  function updateInactiveLabel() {
+    $("toggleInactiveLabel").innerHTML = (state.showInactive ? "Hide moved-out residents" : "Show moved-out residents") +
+      "<small>Keep their history visible</small>";
+  }
+
+  // Delegated clicks within the list
+  $("list").addEventListener("click", function (e) {
+    var t = e.target.closest("[data-toggle],[data-add],[data-remain],[data-del],[data-edit]");
+    if (!t) return;
+
+    if (t.hasAttribute("data-del")) {
+      e.stopPropagation();
+      deletePayment(t.getAttribute("data-rid"), t.getAttribute("data-del"));
+      return;
+    }
+    if (t.hasAttribute("data-edit")) { openResident(t.getAttribute("data-edit")); return; }
+
+    if (t.hasAttribute("data-add")) {
+      var rid = t.getAttribute("data-add");
+      var card = t.closest("[data-card]");
+      var amt = card.querySelector(".f-amt").value;
+      var date = card.querySelector(".f-date").value;
+      var note = card.querySelector(".f-note").value;
+      if (addPayment(rid, amt, date, note)) toast("Payment logged");
+      return;
+    }
+    if (t.hasAttribute("data-remain")) {
+      var rid2 = t.getAttribute("data-remain");
+      var card2 = t.closest("[data-card]");
+      var dateEl = card2.querySelector(".f-date");
+      var r = state.data.residents.find(function (x) { return x.id === rid2; });
+      var rent = Number(r.rent) || 0;
+      var remaining = Math.max(0, rent - paidSum(rid2, state.viewYM));
+      if (remaining > 0 && addPayment(rid2, remaining, dateEl ? dateEl.value : todayStr(), "Balance")) toast("Marked paid in full");
+      return;
+    }
+    if (t.hasAttribute("data-toggle")) {
+      var id = t.getAttribute("data-toggle");
+      state.expanded[id] = !state.expanded[id];
+      renderList();
+    }
+  });
+
+  /* ---------- Expenses ---------- */
+  var EXP_CATS = ["Mortgage / Lease", "Utilities", "Food / Groceries", "Insurance", "Supplies", "Repairs / Maintenance", "Payroll / Staff", "Other"];
+  var expExpanded = false;
+
+  function expensesFor(ym) { return state.data.expenses[ym] || []; }
+  function expenseSum(ym) { return expensesFor(ym).reduce(function (s, e) { return s + (Number(e.amount) || 0); }, 0); }
+
+  function renderExpenses() {
+    var box = $("expenses");
+    if (state.data.residents.length === 0) { box.innerHTML = ""; return; }
+    var ym = state.viewYM;
+    var items = expensesFor(ym).slice().sort(function (a, b) { return (a.date || "").localeCompare(b.date || ""); });
+    var total = expenseSum(ym);
+
+    var listHtml;
+    if (items.length === 0) {
+      listHtml = '<div class="no-exp">No expenses logged for ' + esc(monthLabel(ym)) + ' yet.</div>';
+    } else {
+      listHtml = items.map(function (e) {
+        return '<div class="exp-item">' +
+          '<div class="exp-cat">' + esc(e.category || "Expense") +
+            '<small>' + esc(dateLabel(e.date)) + (e.note ? ' · ' + esc(e.note) : '') + '</small></div>' +
+          '<div class="exp-amt money">' + money(e.amount) + '</div>' +
+          '<button class="pay-del" data-expdel="' + e.id + '" aria-label="Delete expense">' +
+            '<svg viewBox="0 0 24 24" fill="none"><path d="M6 7h12M9 7V5h6v2m-7 0l1 13h6l1-13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+          '</button></div>';
+      }).join("");
+    }
+
+    var opts = EXP_CATS.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join("");
+
+    box.innerHTML =
+      '<div class="exp-card' + (expExpanded ? ' open' : '') + '">' +
+        '<div class="exp-head" data-exptoggle>' +
+          '<div class="exp-ic"><svg viewBox="0 0 24 24" fill="none"><path d="M3 8h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8z" stroke="currentColor" stroke-width="1.7"/><path d="M3 8l2-4h14l2 4M8 13h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
+          '<div class="exp-main"><div class="exp-title">House expenses</div><div class="exp-sub">' + esc(monthLabel(ym)) + '</div></div>' +
+          '<div class="exp-total money">' + money(total) + '</div>' +
+          '<span class="chev"><svg viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+        '</div>' +
+        '<div class="exp-body">' +
+          listHtml +
+          '<div class="exp-fields">' +
+            '<select class="x-cat">' + opts + '</select>' +
+            '<input class="x-amt" type="number" inputmode="decimal" min="0" step="1" placeholder="Amount">' +
+            '<input class="x-date" type="date" value="' + todayStr() + '">' +
+            '<input class="x-note note" type="text" placeholder="Note (optional)" autocomplete="off">' +
+          '</div>' +
+          '<div class="add-actions"><button class="btn primary" data-expadd="1">Log expense</button></div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function addExpense(ym, amount, category, date, note) {
+    amount = Number(amount);
+    if (!amount || amount <= 0) { toast("Enter an amount first"); return false; }
+    if (!state.data.expenses[ym]) state.data.expenses[ym] = [];
+    state.data.expenses[ym].push({ id: uid(), amount: amount, category: category || "Other", date: date || todayStr(), note: (note || "").trim() });
+    saveData(); renderExpenses(); return true;
+  }
+  function deleteExpense(ym, id) {
+    var arr = expensesFor(ym);
+    var i = arr.findIndex(function (e) { return e.id === id; });
+    if (i > -1) { arr.splice(i, 1); saveData(); renderExpenses(); toast("Expense removed"); }
+  }
+
+  $("expenses").addEventListener("click", function (e) {
+    var t = e.target.closest("[data-exptoggle],[data-expadd],[data-expdel]");
+    if (!t) return;
+    if (t.hasAttribute("data-expdel")) { e.stopPropagation(); deleteExpense(state.viewYM, t.getAttribute("data-expdel")); return; }
+    if (t.hasAttribute("data-expadd")) {
+      var card = t.closest(".exp-card");
+      var cat = card.querySelector(".x-cat").value;
+      var amt = card.querySelector(".x-amt").value;
+      var date = card.querySelector(".x-date").value;
+      var note = card.querySelector(".x-note").value;
+      if (addExpense(state.viewYM, amt, cat, date, note)) toast("Expense logged");
+      return;
+    }
+    if (t.hasAttribute("data-exptoggle")) { expExpanded = !expExpanded; renderExpenses(); }
+  });
+
+  /* ---------- Reports / income statement ---------- */
+  var reportYear = new Date().getFullYear();
+  var reportPeriod = "Q" + (Math.floor(new Date().getMonth() / 3) + 1);
+  var MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function periodMonths(year, period) {
+    var map = { Q1: [1, 2, 3], Q2: [4, 5, 6], Q3: [7, 8, 9], Q4: [10, 11, 12], FY: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] };
+    return map[period].map(function (m) { return year + "-" + String(m).padStart(2, "0"); });
+  }
+  function periodLabel(year, period) {
+    if (period === "FY") return "Full year " + year + " (Jan–Dec " + year + ")";
+    var n = { Q1: [0, 2], Q2: [3, 5], Q3: [6, 8], Q4: [9, 11] }[period];
+    return period + " " + year + " (" + MONTH_ABBR[n[0]] + "–" + MONTH_ABBR[n[1]] + " " + year + ")";
+  }
+  function monthRevenue(ym) {
+    var total = 0;
+    Object.keys(state.data.payments).forEach(function (rid) {
+      var arr = state.data.payments[rid][ym];
+      if (arr) arr.forEach(function (p) { total += Number(p.amount) || 0; });
+    });
+    return total;
+  }
+  function computeReport(year, period) {
+    var months = periodMonths(year, period);
+    var revByMonth = months.map(function (ym) { return { ym: ym, amount: monthRevenue(ym) }; });
+    var revenue = revByMonth.reduce(function (s, r) { return s + r.amount; }, 0);
+    var byCat = {};
+    months.forEach(function (ym) {
+      expensesFor(ym).forEach(function (e) {
+        var c = e.category || "Other";
+        byCat[c] = (byCat[c] || 0) + (Number(e.amount) || 0);
+      });
+    });
+    var expenseTotal = Object.keys(byCat).reduce(function (s, k) { return s + byCat[k]; }, 0);
+    return { months: months, revByMonth: revByMonth, revenue: revenue, byCat: byCat, expenseTotal: expenseTotal, net: revenue - expenseTotal };
+  }
+
+  function buildStatementHTML(year, period) {
+    var r = computeReport(year, period);
+    if (r.revenue === 0 && r.expenseTotal === 0) {
+      return '<div class="stmt"><div class="stmt-h"><div class="t">Income Statement</div><div class="p">' +
+        esc(periodLabel(year, period)) + '</div></div>' +
+        '<div style="text-align:center;color:var(--muted);font-size:13.5px;padding:22px 0;">No rent or expenses recorded for this period yet.</div></div>';
+    }
+    var revRows = r.revByMonth.filter(function (m) { return m.amount !== 0; }).map(function (m) {
+      var p = m.ym.split("-");
+      return '<div class="stmt-row sub"><span>' + MONTH_ABBR[Number(p[1]) - 1] + " " + p[0] + '</span><span class="v money">' + money(m.amount) + '</span></div>';
+    }).join("");
+    var catRows = Object.keys(r.byCat).sort(function (a, b) { return r.byCat[b] - r.byCat[a]; }).map(function (c) {
+      return '<div class="stmt-row sub"><span>' + esc(c) + '</span><span class="v money">' + money(r.byCat[c]) + '</span></div>';
+    }).join("");
+    var neg = r.net < 0;
+    return '<div class="stmt">' +
+      '<div class="stmt-h"><div class="t">Income Statement</div><div class="p">' + esc(periodLabel(year, period)) + '</div></div>' +
+      '<div class="stmt-sec">Revenue</div>' +
+      (revRows || '<div class="stmt-row sub"><span>No rent collected</span><span class="v money">' + money(0) + '</span></div>') +
+      '<div class="stmt-row total"><span>Total rent collected</span><span class="v money">' + money(r.revenue) + '</span></div>' +
+      '<div class="stmt-sec">Expenses</div>' +
+      (catRows || '<div class="stmt-row sub"><span>No expenses recorded</span><span class="v money">' + money(0) + '</span></div>') +
+      '<div class="stmt-row total"><span>Total expenses</span><span class="v money">' + money(r.expenseTotal) + '</span></div>' +
+      '<div class="stmt-net' + (neg ? ' neg' : '') + '"><span class="lbl">Net income</span><span class="v money">' + money(r.net) + '</span></div>' +
+      '<div class="stmt-note">Cash basis — counts rent actually received and expenses actually paid in this period. Not tax advice.</div>' +
+      '</div>';
+  }
+
+  function renderReport() {
+    $("repYear").textContent = reportYear;
+    var chips = document.querySelectorAll("#repSeg .chip");
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].classList.toggle("on", chips[i].getAttribute("data-period") === reportPeriod);
+    }
+    $("statement").innerHTML = buildStatementHTML(reportYear, reportPeriod);
+  }
+  function openReports() {
+    reportYear = new Date().getFullYear();
+    reportPeriod = "Q" + (Math.floor(new Date().getMonth() / 3) + 1);
+    renderReport();
+    showOverlay("reportsOverlay");
+  }
+
+  /* ---------- CSV / file export ---------- */
+  function csvCell(v) {
+    v = String(v == null ? "" : v);
+    return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+  function csvRows(rows) { return "\uFEFF" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n"); }
+  function fix(n) { return (Number(n) || 0).toFixed(2); }
+
+  function statementCSV(year, period) {
+    var r = computeReport(year, period);
+    var rows = [];
+    rows.push(["Income Statement (Cash Basis)"]);
+    rows.push(["Period", periodLabel(year, period)]);
+    rows.push(["Generated", todayStr()]);
+    rows.push([]);
+    rows.push(["REVENUE"]);
+    rows.push(["Month", "Rent Collected"]);
+    r.revByMonth.forEach(function (m) {
+      var p = m.ym.split("-"); rows.push([MONTH_ABBR[Number(p[1]) - 1] + " " + p[0], fix(m.amount)]);
+    });
+    rows.push(["Total Revenue", fix(r.revenue)]);
+    rows.push([]);
+    rows.push(["EXPENSES"]);
+    rows.push(["Category", "Amount"]);
+    Object.keys(r.byCat).sort(function (a, b) { return r.byCat[b] - r.byCat[a]; }).forEach(function (c) {
+      rows.push([c, fix(r.byCat[c])]);
+    });
+    rows.push(["Total Expenses", fix(r.expenseTotal)]);
+    rows.push([]);
+    rows.push(["NET INCOME", fix(r.net)]);
+    return csvRows(rows);
+  }
+
+  function transactionsCSV(year, period) {
+    var months = periodMonths(year, period);
+    var nameOf = {};
+    state.data.residents.forEach(function (r) { nameOf[r.id] = r.name; });
+    var lines = [];
+    months.forEach(function (ym) {
+      Object.keys(state.data.payments).forEach(function (rid) {
+        var arr = state.data.payments[rid][ym];
+        if (arr) arr.forEach(function (p) {
+          lines.push(["Rent", p.date || ym, nameOf[rid] || "Resident", fix(p.amount), p.note || "", ym]);
+        });
+      });
+      expensesFor(ym).forEach(function (e) {
+        lines.push(["Expense", e.date || ym, e.category || "Other", "-" + fix(e.amount), e.note || "", ym]);
+      });
+    });
+    lines.sort(function (a, b) { return String(a[1]).localeCompare(String(b[1])); });
+    var rows = [["Type", "Date", "Name / Category", "Amount", "Note", "Month"]].concat(lines);
+    return csvRows(rows);
+  }
+
+  function downloadText(filename, text, mime) {
+    try {
+      var blob = new Blob([text], { type: mime || "text/csv;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      toast("Downloaded");
+    } catch (e) { toast("Couldn’t download here — use Copy"); }
+  }
+  function copyText(text, label) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast((label || "Report") + " copied"); })
+        .catch(function () { toast("Copy failed — try Download"); });
+    } else { toast("Copy not supported — use Download"); }
+  }
+  function periodSlug(year, period) { return year + "-" + period; }
+
+  function printStatement() {
+    $("printArea").innerHTML = buildStatementHTML(reportYear, reportPeriod);
+    document.body.classList.add("printing");
+    setTimeout(function () { window.print(); }, 60);
+  }
+  window.addEventListener("afterprint", function () {
+    document.body.classList.remove("printing");
+    $("printArea").innerHTML = "";
+  });
+
+  /* ---------- Reports wiring ---------- */
+  $("menuReports").addEventListener("click", function () { hideOverlay("menuOverlay"); openReports(); });
+  $("repPrevYear").addEventListener("click", function () { reportYear--; renderReport(); });
+  $("repNextYear").addEventListener("click", function () { reportYear++; renderReport(); });
+  $("repSeg").addEventListener("click", function (e) {
+    var c = e.target.closest(".chip"); if (!c) return;
+    reportPeriod = c.getAttribute("data-period"); renderReport();
+  });
+  $("repDownload").addEventListener("click", function () {
+    downloadText("income-statement-" + periodSlug(reportYear, reportPeriod) + ".csv", statementCSV(reportYear, reportPeriod));
+  });
+  $("repCopy").addEventListener("click", function () { copyText(statementCSV(reportYear, reportPeriod), "Income statement"); });
+  $("repTxn").addEventListener("click", function () {
+    downloadText("transactions-" + periodSlug(reportYear, reportPeriod) + ".csv", transactionsCSV(reportYear, reportPeriod));
+  });
+  $("repPrint").addEventListener("click", printStatement);
+  $("repClose").addEventListener("click", function () { hideOverlay("reportsOverlay"); });
+  wireOverlayDismiss("reportsOverlay");
+
+  /* ---------- Boot ---------- */
+  loadData().then(function (data) {
+    if (data && Array.isArray(data.residents)) state.data = { residents: data.residents, payments: data.payments || {}, expenses: data.expenses || {} };
+    renderAll();
+  });
+})();
+</script>
+</body>
+</html>
